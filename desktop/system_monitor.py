@@ -2,11 +2,17 @@ import sys
 import platform
 import psutil
 
-from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout,
-    QHBoxLayout, QLabel, QFrame, QProgressBar
+    QApplication,
+    QMainWindow,
+    QWidget,
+    QVBoxLayout,
+    QLabel,
+    QProgressBar,
+    QPushButton,
+    QFrame
 )
+from PySide6.QtCore import QTimer
 
 
 class SystemMonitor(QMainWindow):
@@ -15,43 +21,80 @@ class SystemMonitor(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("STARK SYSTEM MONITOR")
-        self.resize(850, 650)
+        self.resize(650, 500)
 
         self.setStyleSheet("""
             QMainWindow, QWidget {
-                background-color: #06111c;
-                color: #d9f6ff;
-                font-family: Segoe UI;
+                background-color: #101820;
+                color: white;
+                font-family: Arial;
             }
 
             QLabel {
-                color: #d9f6ff;
-            }
-
-            QFrame {
-                background-color: #0b2030;
-                border: 1px solid #087fa5;
-                border-radius: 9px;
+                color: white;
+                font-size: 14px;
             }
 
             QProgressBar {
-                background-color: #102638;
-                border: 1px solid #087fa5;
+                border: 1px solid #303C46;
                 border-radius: 5px;
-                height: 17px;
+                background-color: #1B2833;
                 text-align: center;
                 color: white;
+                height: 22px;
             }
 
             QProgressBar::chunk {
-                background-color: #00cfff;
-                border-radius: 4px;
+                background-color: #0078D7;
+                border-radius: 5px;
+            }
+
+            QPushButton {
+                background-color: #0078D7;
+                color: white;
+                padding: 10px;
+                border-radius: 5px;
             }
         """)
 
-        self.build_interface()
+        central = QWidget()
+        self.setCentralWidget(central)
 
-        psutil.cpu_percent(interval=None)
+        layout = QVBoxLayout(central)
+
+        title = QLabel("STARK SYSTEM MONITOR")
+        title.setStyleSheet("font-size: 22px; font-weight: bold;")
+        layout.addWidget(title)
+
+        self.cpu_label = QLabel("CPU: 0%")
+        self.cpu_bar = QProgressBar()
+
+        self.ram_label = QLabel("RAM: 0%")
+        self.ram_bar = QProgressBar()
+
+        self.disk_label = QLabel("DISK: 0%")
+        self.disk_bar = QProgressBar()
+
+        layout.addWidget(self.cpu_label)
+        layout.addWidget(self.cpu_bar)
+
+        layout.addWidget(self.ram_label)
+        layout.addWidget(self.ram_bar)
+
+        layout.addWidget(self.disk_label)
+        layout.addWidget(self.disk_bar)
+
+        separator = QFrame()
+        separator.setFrameShape(QFrame.Shape.HLine)
+        layout.addWidget(separator)
+
+        self.system_info = QLabel()
+        self.system_info.setWordWrap(True)
+        layout.addWidget(self.system_info)
+
+        refresh_button = QPushButton("REFRESH")
+        refresh_button.clicked.connect(self.update_monitor)
+        layout.addWidget(refresh_button)
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_monitor)
@@ -59,150 +102,41 @@ class SystemMonitor(QMainWindow):
 
         self.update_monitor()
 
-    def build_interface(self):
-
-        central = QWidget()
-        self.setCentralWidget(central)
-
-        layout = QVBoxLayout(central)
-        layout.setContentsMargins(25, 25, 25, 25)
-        layout.setSpacing(15)
-
-        title = QLabel("STARK SYSTEM MONITOR")
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("""
-            font-size: 28px;
-            font-weight: bold;
-            color: #00d9ff;
-        """)
-
-        subtitle = QLabel("REAL-TIME HARDWARE DIAGNOSTICS")
-        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle.setStyleSheet("color: #6baac0;")
-
-        layout.addWidget(title)
-        layout.addWidget(subtitle)
-
-        self.cpu_card = self.create_card("PROCESSOR")
-        self.ram_card = self.create_card("MEMORY")
-        self.disk_card = self.create_card("STORAGE")
-
-        layout.addWidget(self.cpu_card)
-        layout.addWidget(self.ram_card)
-        layout.addWidget(self.disk_card)
-
-        self.system_info = QLabel()
-        self.system_info.setStyleSheet("""
-            background-color: #0b2030;
-            border: 1px solid #087fa5;
-            border-radius: 8px;
-            padding: 15px;
-            color: #80cde0;
-            font-size: 12px;
-        """)
-
-        layout.addWidget(self.system_info)
-
-        footer = QLabel("STARK INDUSTRIES | HARDWARE MONITOR")
-        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        footer.setStyleSheet("color: #426d80;")
-
-        layout.addStretch()
-        layout.addWidget(footer)
-
-    def create_card(self, title):
-
-        card = QFrame()
-        card.setMinimumHeight(115)
-
-        box = QVBoxLayout(card)
-
-        heading = QLabel(title)
-        heading.setStyleSheet("""
-            font-size: 15px;
-            font-weight: bold;
-            color: #00d9ff;
-            border: none;
-        """)
-
-        value = QLabel("0%")
-        value.setStyleSheet("""
-            font-size: 22px;
-            font-weight: bold;
-            border: none;
-        """)
-
-        bar = QProgressBar()
-        bar.setRange(0, 100)
-        bar.setValue(0)
-
-        box.addWidget(heading)
-        box.addWidget(value)
-        box.addWidget(bar)
-
-        card.value_label = value
-        card.progress_bar = bar
-
-        return card
-
     def update_monitor(self):
 
-        # CPU
         cpu = psutil.cpu_percent(interval=None)
-
-        self.cpu_card.value_label.setText(
-            f"{cpu:.1f}%"
-        )
-
-        self.cpu_card.progress_bar.setValue(
-            int(cpu)
-        )
-
-        # RAM
         memory = psutil.virtual_memory()
 
-        ram_used = memory.used / (1024 ** 3)
-        ram_total = memory.total / (1024 ** 3)
+        disk_path = "C:\\" if platform.system() == "Windows" else "/"
+        disk = psutil.disk_usage(disk_path)
 
-        ram_percent = memory.percent
+        self.cpu_bar.setValue(int(cpu))
+        self.ram_bar.setValue(int(memory.percent))
+        self.disk_bar.setValue(int(disk.percent))
 
-        self.ram_card.value_label.setText(
-            f"{ram_used:.2f} GB / {ram_total:.2f} GB ({ram_percent:.1f}%)"
-        )
+        self.cpu_label.setText(f"CPU USAGE: {cpu:.1f}%")
+        self.ram_label.setText(f"RAM USAGE: {memory.percent:.1f}%")
+        self.disk_label.setText(f"DISK USAGE: {disk.percent:.1f}%")
 
-        self.ram_card.progress_bar.setValue(
-            int(ram_percent)
-        )
+        info = f"""
+OPERATING SYSTEM: {platform.system()} {platform.release()}
 
-        # DISK
-        disk = psutil.disk_usage("C:\\")
+PROCESSOR: {platform.processor()}
 
-        disk_used = disk.used / (1024 ** 3)
-        disk_total = disk.total / (1024 ** 3)
+ARCHITECTURE: {platform.machine()}
 
-        disk_percent = disk.percent
+CPU CORES: {psutil.cpu_count(logical=False)}
 
-        self.disk_card.value_label.setText(
-            f"{disk_used:.1f} GB / {disk_total:.1f} GB ({disk_percent:.1f}%)"
-        )
+RAM TOTAL: {memory.total / (1024 ** 3):.2f} GB
 
-        self.disk_card.progress_bar.setValue(
-            int(disk_percent)
-        )
+DISK TOTAL: {disk.total / (1024 ** 3):.2f} GB
 
-        # SYSTEM INFORMATION
-        processor = platform.processor()
-        operating_system = platform.system()
-        architecture = platform.machine()
+DISK FREE: {disk.free / (1024 ** 3):.2f} GB
 
-        self.system_info.setText(
-            f"OPERATING SYSTEM: {operating_system}\n"
-            f"PROCESSOR: {processor}\n"
-            f"ARCHITECTURE: {architecture}\n"
-            f"CPU CORES: {psutil.cpu_count(logical=False)} PHYSICAL / "
-            f"{psutil.cpu_count(logical=True)} LOGICAL\n"
-            f"BOOT TIME: {psutil.boot_time():.0f} (UNIX TIMESTAMP)"
-        )
+SYSTEM BOOT TIME: {psutil.boot_time()}
+"""
+
+        self.system_info.setText(info)
 
 
 if __name__ == "__main__":

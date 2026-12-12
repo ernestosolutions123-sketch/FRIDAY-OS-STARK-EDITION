@@ -4,12 +4,12 @@ import requests
 import psutil
 import sounddevice as sd
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout,
-    QHBoxLayout, QLabel, QPushButton, QFrame,
-    QTabWidget, QTextEdit
+    QHBoxLayout, QLabel, QPushButton, QTabWidget,
+    QFrame
 )
+from PySide6.QtCore import Qt
 
 
 class StarkSettings(QMainWindow):
@@ -18,307 +18,188 @@ class StarkSettings(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("STARK SETTINGS")
-        self.resize(900, 700)
+        self.resize(850, 600)
 
         self.setStyleSheet("""
             QMainWindow, QWidget {
-                background-color: #06111c;
-                color: #d9f6ff;
-                font-family: Segoe UI;
+                background-color: #101820;
+                color: white;
+                font-family: Arial;
             }
-
-            QTabWidget::pane {
-                border: 1px solid #087fa5;
-                background-color: #0b1c2b;
+            QLabel {
+                color: white;
+                font-size: 14px;
             }
-
-            QTabBar::tab {
-                background-color: #102638;
-                color: #bcefff;
-                padding: 13px;
-                border: 1px solid #087fa5;
-            }
-
-            QTabBar::tab:selected {
-                background-color: #12445c;
-                color: #00d9ff;
-            }
-
             QPushButton {
-                background-color: #102638;
-                color: #00d9ff;
-                border: 1px solid #087fa5;
-                border-radius: 7px;
+                background-color: #0078D7;
+                color: white;
                 padding: 10px;
+                border-radius: 5px;
             }
-
-            QPushButton:hover {
-                background-color: #12445c;
+            QTabWidget::pane {
+                border: 1px solid #303C46;
             }
-
-            QTextEdit {
-                background-color: #091725;
-                border: 1px solid #087fa5;
-                color: #d9f6ff;
-                padding: 10px;
+            QTabBar::tab {
+                background: #1B2833;
+                padding: 12px;
+                color: white;
+            }
+            QTabBar::tab:selected {
+                background: #0078D7;
             }
         """)
-
-        self.build_interface()
-
-    def build_interface(self):
-
-        central = QWidget()
-        self.setCentralWidget(central)
-
-        layout = QVBoxLayout(central)
-        layout.setContentsMargins(25, 25, 25, 25)
-
-        title = QLabel("STARK SETTINGS")
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("""
-            font-size: 29px;
-            font-weight: bold;
-            color: #00d9ff;
-        """)
-
-        subtitle = QLabel("SYSTEM CONFIGURATION CENTER")
-        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        layout.addWidget(title)
-        layout.addWidget(subtitle)
 
         self.tabs = QTabWidget()
+        self.setCentralWidget(self.tabs)
 
-        self.tabs.addTab(self.appearance_tab(), "APPEARANCE")
-        self.tabs.addTab(self.system_tab(), "SYSTEM")
-        self.tabs.addTab(self.ai_tab(), "AI CORE")
-        self.tabs.addTab(self.audio_tab(), "AUDIO")
-        self.tabs.addTab(self.about_tab(), "ABOUT")
+        self.create_appearance_tab()
+        self.create_system_tab()
+        self.create_ai_tab()
+        self.create_audio_tab()
+        self.create_about_tab()
 
-        layout.addWidget(self.tabs)
+    def create_appearance_tab(self):
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
 
-    def create_page(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(15)
-        return page, layout
-
-    def appearance_tab(self):
-
-        page, layout = self.create_page()
-
-        title = QLabel("VISUAL CONFIGURATION")
-        title.setStyleSheet(
-            "font-size: 19px; color: #00d9ff; font-weight: bold;"
-        )
-
-        description = QLabel(
-            "STARK EDITION interface configuration."
-        )
-
-        theme = QLabel("ACTIVE THEME: STARK DARK / CYAN")
-        theme.setStyleSheet("font-size: 16px;")
-
-        colors = QLabel(
-            "BACKGROUND: DARK BLUE\n"
-            "ACCENT: CYAN\n"
-            "INTERFACE: STARK INDUSTRIES"
-        )
-
-        colors.setStyleSheet(
-            "background-color: #102638; padding: 20px;"
-        )
-
-        layout.addWidget(title)
-        layout.addWidget(description)
-        layout.addWidget(theme)
-        layout.addWidget(colors)
+        layout.addWidget(QLabel("STARK INTERFACE"))
+        layout.addWidget(QLabel("F.R.I.D.A.Y. OS - STARK EDITION"))
         layout.addStretch()
 
-        return page
+        self.tabs.addTab(widget, "APPEARANCE")
 
-    def system_tab(self):
+    def create_system_tab(self):
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
 
-        page, layout = self.create_page()
+        layout.addWidget(QLabel("SYSTEM INFORMATION"))
 
-        title = QLabel("SYSTEM INFORMATION")
-        title.setStyleSheet(
-            "font-size: 19px; color: #00d9ff; font-weight: bold;"
-        )
-
-        self.system_info = QTextEdit()
-        self.system_info.setReadOnly(True)
-
-        refresh = QPushButton("REFRESH SYSTEM INFORMATION")
-        refresh.clicked.connect(self.update_system_info)
-
-        layout.addWidget(title)
+        self.system_info = QLabel()
+        self.system_info.setWordWrap(True)
         layout.addWidget(self.system_info)
+
+        refresh = QPushButton("REFRESH SYSTEM INFO")
+        refresh.clicked.connect(self.update_system_info)
         layout.addWidget(refresh)
 
-        self.update_system_info()
-
-        return page
-
-    def update_system_info(self):
-
-        memory = psutil.virtual_memory()
-        disk = psutil.disk_usage("C:\\")
-
-        information = (
-            f"OPERATING SYSTEM: {platform.system()} "
-            f"{platform.release()}\n\n"
-            f"COMPUTER: {platform.node()}\n\n"
-            f"PROCESSOR: {platform.processor()}\n\n"
-            f"ARCHITECTURE: {platform.machine()}\n\n"
-            f"CPU CORES: {psutil.cpu_count(logical=False)} PHYSICAL\n"
-            f"LOGICAL CORES: {psutil.cpu_count(logical=True)}\n\n"
-            f"TOTAL RAM: {memory.total / (1024**3):.2f} GB\n"
-            f"AVAILABLE RAM: {memory.available / (1024**3):.2f} GB\n\n"
-            f"DISK TOTAL: {disk.total / (1024**3):.2f} GB\n"
-            f"DISK FREE: {disk.free / (1024**3):.2f} GB"
-        )
-
-        self.system_info.setText(information)
-
-    def ai_tab(self):
-
-        page, layout = self.create_page()
-
-        title = QLabel("ARTIFICIAL INTELLIGENCE CORE")
-        title.setStyleSheet(
-            "font-size: 19px; color: #00d9ff; font-weight: bold;"
-        )
-
-        description = QLabel(
-            "LOCAL AI ENGINE: OLLAMA\n"
-            "MODEL: qwen2.5:3b"
-        )
-
-        self.ai_status = QLabel("CONNECTION: NOT CHECKED")
-
-        check = QPushButton("CHECK OLLAMA CONNECTION")
-        check.clicked.connect(self.check_ollama)
-
-        layout.addWidget(title)
-        layout.addWidget(description)
-        layout.addWidget(self.ai_status)
-        layout.addWidget(check)
         layout.addStretch()
 
-        return page
+        self.tabs.addTab(widget, "SYSTEM")
+        self.update_system_info()
+
+    def update_system_info(self):
+        memory = psutil.virtual_memory()
+
+        disk_path = "C:\\" if platform.system() == "Windows" else "/"
+        disk = psutil.disk_usage(disk_path)
+
+        info = f"""
+OPERATING SYSTEM: {platform.system()} {platform.release()}
+
+PROCESSOR: {platform.processor()}
+
+ARCHITECTURE: {platform.machine()}
+
+CPU CORES: {psutil.cpu_count(logical=False)}
+
+RAM TOTAL: {memory.total / (1024 ** 3):.2f} GB
+
+RAM AVAILABLE: {memory.available / (1024 ** 3):.2f} GB
+
+DISK TOTAL: {disk.total / (1024 ** 3):.2f} GB
+
+DISK FREE: {disk.free / (1024 ** 3):.2f} GB
+"""
+        self.system_info.setText(info)
+
+    def create_ai_tab(self):
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+
+        layout.addWidget(QLabel("F.R.I.D.A.Y. AI CORE"))
+        layout.addWidget(QLabel("OLLAMA CONNECTION"))
+
+        self.ollama_status = QLabel("STATUS: NOT CHECKED")
+        layout.addWidget(self.ollama_status)
+
+        button = QPushButton("CHECK OLLAMA")
+        button.clicked.connect(self.check_ollama)
+        layout.addWidget(button)
+
+        layout.addStretch()
+
+        self.tabs.addTab(widget, "AI CORE")
 
     def check_ollama(self):
-
         try:
             response = requests.get(
                 "http://127.0.0.1:11434/api/tags",
                 timeout=3
             )
 
-            response.raise_for_status()
-
-            models = response.json().get("models", [])
-            model_names = [
-                model.get("name", "") for model in models
-            ]
-
-            if any("qwen2.5:3b" in name for name in model_names):
-                self.ai_status.setText(
-                    "CONNECTION: ONLINE\nMODEL: qwen2.5:3b AVAILABLE"
-                )
+            if response.status_code == 200:
+                self.ollama_status.setText("STATUS: CONNECTED")
             else:
-                self.ai_status.setText(
-                    "CONNECTION: ONLINE\nMODEL: qwen2.5:3b NOT FOUND"
-                )
+                self.ollama_status.setText("STATUS: ERROR")
 
         except requests.RequestException:
-            self.ai_status.setText(
-                "CONNECTION: OFFLINE\nOLLAMA NOT RESPONDING"
-            )
+            self.ollama_status.setText("STATUS: OFFLINE")
 
-    def audio_tab(self):
+    def create_audio_tab(self):
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
 
-        page, layout = self.create_page()
+        layout.addWidget(QLabel("AUDIO CONFIGURATION"))
 
-        title = QLabel("AUDIO CONFIGURATION")
-        title.setStyleSheet(
-            "font-size: 19px; color: #00d9ff; font-weight: bold;"
-        )
-
-        self.audio_info = QTextEdit()
-        self.audio_info.setReadOnly(True)
-
-        refresh = QPushButton("DETECT AUDIO DEVICES")
-        refresh.clicked.connect(self.detect_audio)
-
-        layout.addWidget(title)
+        self.audio_info = QLabel("Audio devices not detected.")
+        self.audio_info.setWordWrap(True)
         layout.addWidget(self.audio_info)
-        layout.addWidget(refresh)
 
-        self.detect_audio()
+        button = QPushButton("DETECT AUDIO DEVICES")
+        button.clicked.connect(self.detect_audio)
+        layout.addWidget(button)
 
-        return page
+        layout.addStretch()
+
+        self.tabs.addTab(widget, "AUDIO")
 
     def detect_audio(self):
-
         try:
             devices = sd.query_devices()
 
-            information = ""
+            if not devices:
+                self.audio_info.setText("No audio devices found.")
+                return
+
+            result = ""
 
             for index, device in enumerate(devices):
-                information += (
-                    f"DEVICE {index}: {device['name']}\n"
-                    f"INPUT CHANNELS: {device['max_input_channels']}\n"
-                    f"OUTPUT CHANNELS: {device['max_output_channels']}\n"
-                    "------------------------------\n"
+                result += (
+                    f"{index}: {device['name']}\n"
                 )
 
-            self.audio_info.setText(
-                information if information else "NO AUDIO DEVICES FOUND"
-            )
+            self.audio_info.setText(result)
 
         except Exception as error:
             self.audio_info.setText(
-                f"AUDIO ERROR: {error}"
+                f"Audio detection error: {error}"
             )
 
-    def about_tab(self):
+    def create_about_tab(self):
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
 
-        page, layout = self.create_page()
-
-        title = QLabel("F.R.I.D.A.Y. OS")
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("""
-            font-size: 30px;
-            font-weight: bold;
-            color: #00d9ff;
-        """)
-
-        information = QLabel(
-            "STARK EDITION 1.0\n\n"
-            "PERSONAL AI DESKTOP ENVIRONMENT\n\n"
-            "POWERED BY PYTHON, PYSide6 AND OLLAMA\n\n"
-            "CREATED BY ANTHONY STARK\n\n"
-            "STARK INDUSTRIES"
-        )
-
-        information.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        information.setStyleSheet("font-size: 15px;")
+        layout.addWidget(QLabel("F.R.I.D.A.Y. OS"))
+        layout.addWidget(QLabel("STARK EDITION 1.0"))
+        layout.addWidget(QLabel("Developed by Anthony Stark"))
+        layout.addWidget(QLabel("Powered by Python and PySide6"))
 
         layout.addStretch()
-        layout.addWidget(title)
-        layout.addWidget(information)
-        layout.addStretch()
 
-        return page
+        self.tabs.addTab(widget, "ABOUT")
 
 
 if __name__ == "__main__":
-
     app = QApplication(sys.argv)
 
     window = StarkSettings()
