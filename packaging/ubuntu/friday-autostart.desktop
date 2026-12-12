@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=F.R.I.D.A.Y. STARK Desktop
+Comment=Start F.R.I.D.A.Y. automatically
+Exec=friday
+Terminal=false
+X-GNOME-Autostart-enabled=true

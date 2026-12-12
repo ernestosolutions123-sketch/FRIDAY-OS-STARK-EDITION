@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=F.R.I.D.A.Y. OS
+GenericName=STARK Desktop Environment
+Comment=F.R.I.D.A.Y. STARK EDITION 1.0
+Exec=friday
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true
+Keywords=Friday;Stark;AI;System;
