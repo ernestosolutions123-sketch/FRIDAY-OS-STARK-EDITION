@@ -11,7 +11,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-VERSION="1.0"
+APP_VERSION="1.0"
 BUILD_DIR="$PROJECT_ROOT/build"
 STAGING_DIR="$BUILD_DIR/staging"
 
@@ -22,7 +22,7 @@ LIB_DIR="$STAGING_DIR/usr/local/lib/friday-os"
 echo ""
 echo "============================================"
 echo "       F.R.I.D.A.Y. OS BUILD SYSTEM"
-echo "             STARK EDITION 1.0"
+echo "             STARK EDITION $APP_VERSION"
 echo "============================================"
 echo ""
 
@@ -78,7 +78,6 @@ done
 echo "[4/8] Preparing STARK filesystem..."
 
 mkdir -p "$BUILD_DIR"
-
 rm -rf "$STAGING_DIR"
 
 mkdir -p "$APP_DIR/data"
@@ -102,7 +101,7 @@ find "$APP_DIR" -type d -name "__pycache__" \
 
 find "$APP_DIR" -type f -name "*.pyc" -delete
 
-# 6. Install dependency setup script
+# 6. Integrate dependency installer
 
 echo "[6/8] Integrating dependency installer..."
 
@@ -134,7 +133,7 @@ EOF
 
 chmod 755 "$BIN_DIR/friday"
 
-# 8. Install desktop entries and manifest
+# 8. Configure desktop
 
 echo "[8/8] Configuring STARK desktop..."
 
@@ -146,7 +145,7 @@ cp "$PROJECT_ROOT/packaging/ubuntu/friday-autostart.desktop" \
 
 cat > "$APP_DIR/BUILD_INFO.txt" <<EOF
 F.R.I.D.A.Y. OS
-STARK EDITION $VERSION
+STARK EDITION $APP_VERSION
 
 Base: Ubuntu
 Language: Python
@@ -172,8 +171,9 @@ EOF
 
 # Generate archive
 
-tar -czf "$BUILD_DIR/friday-os-stark-$VERSION.tar.gz" \
-    -C "$STAGING_DIR" .
+ARCHIVE="$BUILD_DIR/friday-os-stark-$APP_VERSION.tar.gz"
+
+tar -czf "$ARCHIVE" -C "$STAGING_DIR" .
 
 echo ""
 echo "============================================"
@@ -181,7 +181,16 @@ echo "       STARK BUILD PREPARATION COMPLETE"
 echo "============================================"
 echo ""
 echo "Staging: $STAGING_DIR"
-echo "Archive: $BUILD_DIR/friday-os-stark-$VERSION.tar.gz"
+echo "Archive: $ARCHIVE"
 echo ""
 echo "F.R.I.D.A.Y. OS: FILES READY"
 echo "============================================"
+
+# Verify archive
+
+if [[ ! -s "$ARCHIVE" ]]; then
+    echo "ERROR: Archive was not generated correctly."
+    exit 1
+fi
+
+echo "ARCHIVE VERIFIED SUCCESSFULLY"
