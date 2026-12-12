@@ -3,16 +3,21 @@
 set -Eeuo pipefail
 
 # ============================================
-# F.R.I.D.A.Y. OS - STARK EDITION 1.0
+# F.R.I.D.A.Y. OS
+# STARK EDITION 1.0
 # UBUNTU BUILD SYSTEM
 # ============================================
 
-PROJECT="F.R.I.D.A.Y. OS"
-VERSION="1.0"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-BUILD_DIR="build"
+VERSION="1.0"
+BUILD_DIR="$PROJECT_ROOT/build"
 STAGING_DIR="$BUILD_DIR/staging"
+
 APP_DIR="$STAGING_DIR/opt/friday-os"
+BIN_DIR="$STAGING_DIR/usr/local/bin"
+LIB_DIR="$STAGING_DIR/usr/local/lib/friday-os"
 
 echo ""
 echo "============================================"
@@ -35,122 +40,137 @@ if [[ "$ID" != "ubuntu" ]]; then
     exit 1
 fi
 
-echo "[1/7] Ubuntu detected: $VERSION_ID"
+echo "[1/8] Ubuntu detected: $VERSION_ID"
 
 # 2. Verify Python
 
 if ! command -v python3 >/dev/null 2>&1; then
-    echo "ERROR: Python 3 is missing."
+    echo "ERROR: Python 3 is required."
     exit 1
 fi
 
-echo "[2/7] Python detected:"
+echo "[2/8] Python detected:"
 python3 --version
 
 # 3. Verify project files
 
-echo "[3/7] Checking project files..."
+echo "[3/8] Checking project structure..."
 
-for file in \
-    requirements.txt \
-    ai/llm_engine.py \
-    ai/memory.py \
-    desktop/stark_desktop.py \
-    packaging/ubuntu/friday.desktop \
-    packaging/ubuntu/friday-autostart.desktop
-do
-    if [[ ! -f "$file" ]]; then
+REQUIRED_FILES=(
+    "requirements.txt"
+    "ai/llm_engine.py"
+    "ai/memory.py"
+    "desktop/stark_desktop.py"
+    "packaging/ubuntu/install-dependencies.sh"
+    "packaging/ubuntu/friday.desktop"
+    "packaging/ubuntu/friday-autostart.desktop"
+)
+
+for file in "${REQUIRED_FILES[@]}"; do
+    if [[ ! -f "$PROJECT_ROOT/$file" ]]; then
         echo "ERROR: Missing file: $file"
         exit 1
     fi
 done
 
-# 4. Prepare staging filesystem
+# 4. Prepare filesystem
 
-echo "[4/7] Preparing STARK filesystem..."
+echo "[4/8] Preparing STARK filesystem..."
 
 mkdir -p "$BUILD_DIR"
 
 rm -rf "$STAGING_DIR"
 
-mkdir -p "$APP_DIR"
 mkdir -p "$APP_DIR/data"
 mkdir -p "$APP_DIR/logs"
+mkdir -p "$BIN_DIR"
+mkdir -p "$LIB_DIR"
 
-mkdir -p "$STAGING_DIR/usr/local/bin"
 mkdir -p "$STAGING_DIR/usr/share/applications"
 mkdir -p "$STAGING_DIR/etc/xdg/autostart"
 
-# 5. Copy application files
+# 5. Copy application
 
-echo "[5/7] Installing application files..."
+echo "[5/8] Copying application files..."
 
-cp -r ai "$APP_DIR/"
-cp -r desktop "$APP_DIR/"
-cp requirements.txt "$APP_DIR/"
+cp -r "$PROJECT_ROOT/ai" "$APP_DIR/"
+cp -r "$PROJECT_ROOT/desktop" "$APP_DIR/"
+cp "$PROJECT_ROOT/requirements.txt" "$APP_DIR/"
 
 find "$APP_DIR" -type d -name "__pycache__" \
     -exec rm -rf {} +
 
 find "$APP_DIR" -type f -name "*.pyc" -delete
 
-# 6. Install launchers and desktop entries
+# 6. Install dependency setup script
 
-echo "[6/7] Creating STARK launch configuration..."
+echo "[6/8] Integrating dependency installer..."
 
-cat > "$STAGING_DIR/usr/local/bin/friday" <<'EOF'
+cp "$PROJECT_ROOT/packaging/ubuntu/install-dependencies.sh" \
+   "$LIB_DIR/install-dependencies.sh"
+
+chmod 755 "$LIB_DIR/install-dependencies.sh"
+
+# 7. Create launcher
+
+echo "[7/8] Creating STARK launcher..."
+
+cat > "$BIN_DIR/friday" <<'EOF'
 #!/usr/bin/env bash
 
-cd /opt/friday-os
+APP_DIR="/opt/friday-os"
+PYTHON="$APP_DIR/.venv/bin/python"
 
-exec python3 -m desktop.stark_desktop "$@"
+if [[ ! -x "$PYTHON" ]]; then
+    echo "F.R.I.D.A.Y. dependencies are not installed."
+    echo "Run: sudo bash /usr/local/lib/friday-os/install-dependencies.sh"
+    exit 1
+fi
+
+cd "$APP_DIR"
+
+exec "$PYTHON" -m desktop.stark_desktop "$@"
 EOF
 
-chmod 755 "$STAGING_DIR/usr/local/bin/friday"
+chmod 755 "$BIN_DIR/friday"
 
-cp packaging/ubuntu/friday.desktop \
+# 8. Install desktop entries and manifest
+
+echo "[8/8] Configuring STARK desktop..."
+
+cp "$PROJECT_ROOT/packaging/ubuntu/friday.desktop" \
    "$STAGING_DIR/usr/share/applications/friday.desktop"
 
-cp packaging/ubuntu/friday-autostart.desktop \
+cp "$PROJECT_ROOT/packaging/ubuntu/friday-autostart.desktop" \
    "$STAGING_DIR/etc/xdg/autostart/friday.desktop"
-
-# 7. Generate build information
-
-echo "[7/7] Generating build manifest..."
 
 cat > "$APP_DIR/BUILD_INFO.txt" <<EOF
 F.R.I.D.A.Y. OS
 STARK EDITION $VERSION
 
-PROJECT: $PROJECT
+Base: Ubuntu
+Language: Python
+Framework: PySide6
 
-BASE: Ubuntu
-LANGUAGE: Python
-FRAMEWORK: PySide6
+Main application:
+desktop.stark_desktop
 
-APPLICATION:
-desktop/stark_desktop.py
+Application directory:
+/opt/friday-os
 
-AI MODULES:
-ai/
-
-APPLICATION LAUNCHER:
+Launcher:
 /usr/local/bin/friday
 
-DESKTOP ENTRY:
-/usr/share/applications/friday.desktop
+Dependency installer:
+/usr/local/lib/friday-os/install-dependencies.sh
 
-AUTOSTART:
-/etc/xdg/autostart/friday.desktop
-
-STATUS:
+Build status:
 FILES STAGED SUCCESSFULLY
 
-NOTE:
 This package is not a bootable ISO.
 EOF
 
-# Create source package
+# Generate archive
 
 tar -czf "$BUILD_DIR/friday-os-stark-$VERSION.tar.gz" \
     -C "$STAGING_DIR" .
@@ -161,7 +181,7 @@ echo "       STARK BUILD PREPARATION COMPLETE"
 echo "============================================"
 echo ""
 echo "Staging: $STAGING_DIR"
-echo "Package: $BUILD_DIR/friday-os-stark-$VERSION.tar.gz"
+echo "Archive: $BUILD_DIR/friday-os-stark-$VERSION.tar.gz"
 echo ""
 echo "F.R.I.D.A.Y. OS: FILES READY"
-echo ""
+echo "============================================"
