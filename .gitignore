@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/conversation.json
+assets/models/
+assets/whisper/
+assets/ollama/
+logs/
+output/
+*.log

@@ -1,0 +1,8 @@
+PySide6
+numpy
+psutil
+requests
+sounddevice
+soundfile
+faster-whisper
+kokoro-onnx
